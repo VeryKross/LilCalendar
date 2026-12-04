@@ -5,16 +5,16 @@ namespace LilCalendar.Core;
 
 /// <summary>
 /// Serves days from memory, then the protected disk snapshot, and refreshes them from a calendar source.
-/// One repository instance belongs to one account.
+/// One repository instance belongs to one calendar.
 /// </summary>
-public sealed class CalendarRepository(ICalendarSource source, SnapshotStore? store, string accountKey, TimeProvider timeProvider)
+public sealed class CalendarRepository(ICalendarSource source, SnapshotStore? store, string calendarKey, TimeProvider timeProvider)
 {
     /// <summary>All-day events are stored relative to the zone they were created in, so query a little wider and filter locally.</summary>
     private static readonly TimeSpan QueryMargin = TimeSpan.FromHours(14);
 
     private readonly ConcurrentDictionary<DateOnly, DaySnapshot> memory = new();
 
-    public string AccountKey { get; } = accountKey;
+    public string CalendarKey { get; } = calendarKey;
 
     public TimeZoneInfo Zone => timeProvider.LocalTimeZone;
 
@@ -26,7 +26,7 @@ public sealed class CalendarRepository(ICalendarSource source, SnapshotStore? st
             return cached;
         }
 
-        var loaded = store?.Load(AccountKey, date);
+        var loaded = store?.Load(CalendarKey, date);
         if (loaded is null || loaded.ZoneId != zoneId)
         {
             return null;
@@ -53,7 +53,7 @@ public sealed class CalendarRepository(ICalendarSource source, SnapshotStore? st
             memory.TryRemove(date, out _);
         }
 
-        store?.Purge(AccountKey, keepFrom, keepTo);
+        store?.Purge(CalendarKey, keepFrom, keepTo);
     }
 
     public void ForgetMemory() => memory.Clear();
@@ -80,7 +80,7 @@ public sealed class CalendarRepository(ICalendarSource source, SnapshotStore? st
             var day = DayRange.For(date, zone);
             var snapshot = new DaySnapshot(date, zone.Id, fetchedAt, events.Where(e => DaySchedule.OccursOn(e, day)).ToList());
             memory[date] = snapshot;
-            store?.Save(AccountKey, snapshot);
+            store?.Save(CalendarKey, snapshot);
             snapshots.Add(snapshot);
         }
 

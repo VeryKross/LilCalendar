@@ -51,7 +51,7 @@ internal sealed class PublishedCalendarConnection(Uri url, SnapshotStore store, 
         new(new IcsCalendarSource(Http, url, timeProvider), store, CacheKeyFor(url), timeProvider);
 
     /// <summary>Cached days are keyed by the link, so a different link never shows another calendar's days.</summary>
-    public static string CacheKeyFor(Uri url) => SnapshotStore.AccountKeyFor("ics:" + url.AbsoluteUri);
+    public static string CacheKeyFor(Uri url) => SnapshotStore.CalendarKeyFor("ics:" + url.AbsoluteUri);
 
     private static HttpClient CreateClient()
     {

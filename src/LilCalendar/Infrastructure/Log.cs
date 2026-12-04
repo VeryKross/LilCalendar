@@ -6,7 +6,7 @@ namespace LilCalendar.Infrastructure;
 
 /// <summary>
 /// A tiny diagnostic log with startup timings. It records states, counts, and durations only:
-/// never event titles, locations, account names, or tokens.
+/// never event titles, locations, or calendar links.
 /// </summary>
 internal static class Log
 {

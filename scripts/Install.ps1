@@ -33,7 +33,7 @@
 
 .PARAMETER Uninstall
     Remove the installed app and its Start menu shortcut. Add -RemoveData to also delete settings,
-    the sign-in link, and cached days.
+    the saved calendar link, and cached days.
 
 .EXAMPLE
     .\scripts\Install.ps1 -Launch
@@ -173,7 +173,8 @@ if (-not $NoShortcut) {
 Write-Host ''
 Write-Host 'Next steps:'
 Write-Host '  1. Open Start, find LilCalendar, right-click it, and choose "Pin to taskbar".'
-Write-Host '  2. Open LilCalendar and choose "Connect to Microsoft 365" (see README.md if you need a client ID).'
+Write-Host '  2. In LilCalendar, open the ... menu > Connection settings and paste your published calendar''s ICS link.'
+Write-Host '     See docs\user-guide.md for how to get the link.'
 
 if ($Launch) {
     Start-Process -FilePath $installedExe -WorkingDirectory $Destination

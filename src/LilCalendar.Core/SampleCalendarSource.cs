@@ -1,7 +1,7 @@
 namespace LilCalendar.Core;
 
 /// <summary>
-/// A deterministic, made-up calendar used for demos, screenshots, and testing without an account.
+/// A deterministic, made-up calendar used for demos, screenshots, and testing without a real calendar.
 /// </summary>
 public sealed class SampleCalendarSource(TimeProvider timeProvider, TimeSpan delay = default, CalendarErrorKind? failWith = null)
     : ICalendarSource

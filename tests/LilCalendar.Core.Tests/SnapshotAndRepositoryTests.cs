@@ -54,7 +54,7 @@ public sealed class SnapshotAndRepositoryTests : IDisposable
     }
 
     [Fact]
-    public void PurgeKeepsOnlyTheRetainedWindowAndClearRemovesAccount()
+    public void PurgeKeepsOnlyTheRetainedWindowAndClearRemovesCalendar()
     {
         var store = CreateStore();
         foreach (var offset in new[] { -10, 0, 3, 20 })
@@ -73,10 +73,10 @@ public sealed class SnapshotAndRepositoryTests : IDisposable
     }
 
     [Fact]
-    public void AccountKeysCannotEscapeTheCacheFolder()
+    public void CalendarKeysCannotEscapeTheCacheFolder()
     {
         Assert.Throws<ArgumentException>(() => CreateStore().Load(@"..\other", Thursday));
-        Assert.Matches("^[0-9a-f]{16}$", SnapshotStore.AccountKeyFor("00000000-0000-0000-0000-000000000000.tenant"));
+        Assert.Matches("^[0-9a-f]{16}$", SnapshotStore.CalendarKeyFor("ics:https://outlook.office365.com/owa/calendar/abc/def/calendar.ics"));
     }
 
     [Fact]

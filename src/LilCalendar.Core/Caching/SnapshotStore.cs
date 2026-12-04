@@ -13,23 +13,23 @@ public sealed record DaySnapshot(DateOnly Date, string ZoneId, DateTimeOffset Fe
 internal sealed partial class SnapshotJsonContext : JsonSerializerContext;
 
 /// <summary>
-/// Stores one protected file per account and date so that the last known day can be shown instantly at launch.
+/// Stores one protected file per calendar and date so that the last known day can be shown instantly at launch.
 /// Protection is supplied by the caller (DPAPI in the app). Any unreadable file is treated as a cache miss.
 /// </summary>
 public sealed class SnapshotStore(string rootDirectory, Func<byte[], byte[]> protect, Func<byte[], byte[]> unprotect)
 {
     public string RootDirectory { get; } = rootDirectory;
 
-    /// <summary>A short, stable, path-safe key for an account that does not reveal its identifier.</summary>
-    public static string AccountKeyFor(string accountId)
+    /// <summary>A short, stable, path-safe key for a calendar that does not reveal its identifier (such as its link).</summary>
+    public static string CalendarKeyFor(string calendarId)
     {
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(accountId));
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(calendarId));
         return Convert.ToHexStringLower(hash.AsSpan(0, 8));
     }
 
-    public DaySnapshot? Load(string accountKey, DateOnly date)
+    public DaySnapshot? Load(string calendarKey, DateOnly date)
     {
-        var path = PathFor(accountKey, date);
+        var path = PathFor(calendarKey, date);
         try
         {
             if (!File.Exists(path))
@@ -47,9 +47,9 @@ public sealed class SnapshotStore(string rootDirectory, Func<byte[], byte[]> pro
         }
     }
 
-    public bool Save(string accountKey, DaySnapshot snapshot)
+    public bool Save(string calendarKey, DaySnapshot snapshot)
     {
-        var path = PathFor(accountKey, snapshot.Date);
+        var path = PathFor(calendarKey, snapshot.Date);
         var temp = path + ".tmp";
         try
         {
@@ -67,9 +67,9 @@ public sealed class SnapshotStore(string rootDirectory, Func<byte[], byte[]> pro
     }
 
     /// <summary>Deletes snapshots for dates outside <paramref name="keepFrom"/>..<paramref name="keepTo"/>.</summary>
-    public void Purge(string accountKey, DateOnly keepFrom, DateOnly keepTo)
+    public void Purge(string calendarKey, DateOnly keepFrom, DateOnly keepTo)
     {
-        var directory = DirectoryFor(accountKey);
+        var directory = DirectoryFor(calendarKey);
         if (!Directory.Exists(directory))
         {
             return;
@@ -88,11 +88,11 @@ public sealed class SnapshotStore(string rootDirectory, Func<byte[], byte[]> pro
         }
     }
 
-    public void Clear(string accountKey)
+    public void Clear(string calendarKey)
     {
         try
         {
-            var directory = DirectoryFor(accountKey);
+            var directory = DirectoryFor(calendarKey);
             if (Directory.Exists(directory))
             {
                 Directory.Delete(directory, recursive: true);
@@ -103,18 +103,18 @@ public sealed class SnapshotStore(string rootDirectory, Func<byte[], byte[]> pro
         }
     }
 
-    private string DirectoryFor(string accountKey)
+    private string DirectoryFor(string calendarKey)
     {
-        if (accountKey.Length == 0 || !accountKey.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
+        if (calendarKey.Length == 0 || !calendarKey.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
         {
-            throw new ArgumentException("The account key must be a simple identifier.", nameof(accountKey));
+            throw new ArgumentException("The calendar key must be a simple identifier.", nameof(calendarKey));
         }
 
-        return Path.Combine(RootDirectory, accountKey);
+        return Path.Combine(RootDirectory, calendarKey);
     }
 
-    private string PathFor(string accountKey, DateOnly date) =>
-        Path.Combine(DirectoryFor(accountKey), $"{date:yyyy-MM-dd}.bin");
+    private string PathFor(string calendarKey, DateOnly date) =>
+        Path.Combine(DirectoryFor(calendarKey), $"{date:yyyy-MM-dd}.bin");
 
     private static void TryDelete(string path)
     {

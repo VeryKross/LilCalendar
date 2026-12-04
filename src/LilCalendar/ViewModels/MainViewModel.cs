@@ -26,7 +26,7 @@ internal enum StatusTone
 
 /// <summary>
 /// Drives the day view. The cached snapshot for a date is shown immediately; a refresh then runs in the
-/// background and its result is applied only if the user is still looking at the same date and account.
+/// background and its result is applied only if the user is still looking at the same date and calendar.
 /// </summary>
 internal sealed class MainViewModel : ObservableObject, IDisposable
 {
@@ -501,7 +501,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
             lastSuccess = time.GetUtcNow();
             Log.Info($"Refresh done in {stopwatch.ElapsedMilliseconds} ms ({result.Events.Count} events)");
             ApplySnapshot(result, scroll: scrollPending);
-            RaiseAccountProperties();
+            RaiseCalendarProperties();
             _ = PrefetchAsync(repository);
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
@@ -605,7 +605,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         lastSuccess = null;
         lastPrefetch = DateTimeOffset.MinValue;
         ApplySnapshot(connection.Repository?.GetCached(selectedDate), scroll: snapshot is null);
-        RaiseAccountProperties();
+        RaiseCalendarProperties();
     }
 
     private void ApplySnapshot(DaySnapshot? value, bool scroll)
@@ -809,7 +809,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         return DateOnly.FromDateTime(local) == today ? DisplayFormat.Time(local) : $"{DisplayFormat.MonthDay(local)}, {DisplayFormat.Time(local)}";
     }
 
-    private void RaiseAccountProperties()
+    private void RaiseCalendarProperties()
     {
         OnPropertyChanged(nameof(IsSampleMode));
         OnPropertyChanged(nameof(IsPublishedCalendar));

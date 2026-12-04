@@ -19,9 +19,6 @@ internal sealed class AppSettings
 
     public double? Height { get; set; }
 
-    [JsonIgnore]
-    public bool IsConfigured => GetCalendarUrl() is not null;
-
     public Uri? GetCalendarUrl()
     {
         if (string.IsNullOrEmpty(CalendarUrlProtected))
