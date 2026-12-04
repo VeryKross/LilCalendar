@@ -224,7 +224,7 @@
         <Grid>
             <ScrollViewer x:Name="Timeline" Background="{DynamicResource TimelineBackgroundBrush}"
                           HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" CanContentScroll="False"
-                          PanningMode="VerticalOnly" Focusable="True" IsTabStop="True" FocusVisualStyle="{x:Null}"
+                          PanningMode="VerticalOnly" controls:SmoothScrolling.IsEnabled="True" Focusable="True" IsTabStop="True" FocusVisualStyle="{x:Null}"
                           AutomationProperties.Name="Schedule" LayoutUpdated="Timeline_LayoutUpdated">
                 <Grid Margin="0,10,0,10">
                     <controls:TimelineGrid HourMarks="{Binding HourMarks}" TotalMinutes="{Binding TotalMinutes}"
