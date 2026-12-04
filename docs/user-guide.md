@@ -231,16 +231,29 @@ without animation.
 | Esc | Close event details, then the picker, then the window |
 | Tab / Shift+Tab | Move between controls |
 
+### Closing automatically
+
+Like the original Windows Calendar, LilCalendar closes when you switch to another app, minimize it, or
+click its taskbar icon while it's open. The next time you open it, it starts on today, scrolled to the
+current time, with fresh data.
+
+It stays open while you use its own menus, the month picker, **About**, or **Connection settings**, and
+until you've connected a calendar, so you can copy your link from a browser.
+
+To keep LilCalendar open instead, choose **⋯** > **Close automatically** to clear the check mark.
+Choose it again to turn closing back on.
+
 ### Refreshing
 
-LilCalendar checks for changes every few minutes while it's open, and when you switch back to it after
-a minute or more. Press **F5**, or choose **⋯** > **Refresh**, to check now.
+LilCalendar checks for changes every time it opens. If you keep it open, it also checks every few
+minutes, and when you switch back to it after a minute or more. Press **F5**, or choose **⋯** >
+**Refresh**, to check now.
 
 ### Window and appearance
 
 - LilCalendar remembers its size and opens on the monitor where your mouse pointer is.
-- Clicking the taskbar icon while it's already open brings the open window forward. Only one copy runs
-  at a time.
+- Only one copy runs at a time. Opening LilCalendar again, for example from the Start menu, brings the
+  open window forward.
 - It follows Windows dark and light mode, contrast themes, and the **Text size** setting.
 
 ### Try it with sample data
@@ -322,7 +335,8 @@ unpublish it in Outlook (**Settings** > **Calendar** > **Shared calendars**).
   network traffic.
 - Your link is stored in `%LOCALAPPDATA%\LilCalendar\settings.json`, encrypted with Windows Data
   Protection so that only your Windows account on this PC can read it. It's never written to the log.
-  The same file records your window size and when LilCalendar last checked for updates.
+  The same file records your window size, whether **Close automatically** is on, and when LilCalendar
+  last checked for updates.
 - To open instantly and work offline, LilCalendar keeps a copy of nearby days (about a week back and two
   weeks ahead) in `%LOCALAPPDATA%\LilCalendar\cache`, also encrypted with Windows Data Protection.
 - Changing or removing the link deletes the cached copy of the old calendar.

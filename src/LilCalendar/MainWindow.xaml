@@ -106,13 +106,15 @@
                              Visibility="{Binding Updates.IsUpdateAvailable, Converter={StaticResource Visible}}" />
                 </Grid>
                 <Button.ContextMenu>
-                    <ContextMenu x:Name="MoreMenu">
+                    <ContextMenu x:Name="MoreMenu" Opened="MoreMenu_Opened">
                         <MenuItem Header="Refresh" InputGestureText="F5" Command="{Binding RefreshCommand}" />
                         <MenuItem Header="Go to date…" InputGestureText="Ctrl+G" Click="GoToDateMenu_Click" />
                         <Separator />
                         <MenuItem Header="Connection settings…" Command="{Binding OpenConnectionSettingsCommand}" />
                         <MenuItem Header="Show sample data" IsChecked="{Binding IsSampleMode, Mode=OneWay}"
                                   Command="{Binding ToggleSampleCommand}" />
+                        <MenuItem x:Name="AutoCloseMenuItem" Header="Close automatically" IsCheckable="True" Click="AutoCloseMenu_Click"
+                                  ToolTip="Close LilCalendar when you switch to another app, so it opens on today with fresh data" />
                         <Separator />
                         <MenuItem Header="Download update" InputGestureText="{Binding Updates.LatestVersion}"
                                   Foreground="{DynamicResource AccentForegroundBrush}" Command="{Binding Updates.OpenReleaseCommand}"

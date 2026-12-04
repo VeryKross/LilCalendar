@@ -10,10 +10,23 @@ internal static partial class NativeMethods
     private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
     private const uint MONITOR_DEFAULTTONEAREST = 2;
     private const int MDT_EFFECTIVE_DPI = 0;
+    private const int VK_LBUTTON = 0x01;
+    private const int VK_RBUTTON = 0x02;
+    private const int VK_MBUTTON = 0x04;
+    private const int VK_MENU = 0x12;
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool AllowSetForegroundWindow(int processId);
+
+    [LibraryImport("user32.dll")]
+    private static partial IntPtr GetForegroundWindow();
+
+    [LibraryImport("user32.dll")]
+    private static partial uint GetWindowThreadProcessId(IntPtr hwnd, out uint processId);
+
+    [LibraryImport("user32.dll")]
+    private static partial short GetAsyncKeyState(int key);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -46,6 +59,17 @@ internal static partial class NativeMethods
         var value = dark ? 1 : 0;
         _ = DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref value, sizeof(int));
     }
+
+    /// <summary>True when the active window on the desktop belongs to this process, for example one of its dialogs.</summary>
+    public static bool IsForegroundWindowInCurrentProcess()
+    {
+        var hwnd = GetForegroundWindow();
+        return hwnd != IntPtr.Zero && GetWindowThreadProcessId(hwnd, out var processId) != 0 && processId == (uint)Environment.ProcessId;
+    }
+
+    /// <summary>True while a mouse button or Alt is held down, such as during a taskbar click or Alt+Tab.</summary>
+    public static bool IsMouseButtonOrAltDown() =>
+        GetAsyncKeyState(VK_LBUTTON) < 0 || GetAsyncKeyState(VK_RBUTTON) < 0 || GetAsyncKeyState(VK_MBUTTON) < 0 || GetAsyncKeyState(VK_MENU) < 0;
 
     /// <summary>The work area, in device-independent pixels, of the monitor under the mouse pointer.</summary>
     public static Rect? GetCursorMonitorWorkArea()

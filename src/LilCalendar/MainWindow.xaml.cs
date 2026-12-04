@@ -18,6 +18,11 @@ internal partial class MainWindow : Window
 {
     private const double ScreenMargin = 16;
 
+    /// <summary>How long input must be idle after the window loses focus before it closes, so a taskbar click can finish.</summary>
+    private const long AutoCloseSettleMilliseconds = 150;
+
+    private readonly DispatcherTimer autoCloseTimer;
+    private long lastInputHeldAt;
     private MainViewModel? viewModel;
     private AppSettings? settings;
     private ConnectionFactory? factory;
@@ -36,6 +41,9 @@ internal partial class MainWindow : Window
             new CustomPopupPlacement(new Point(offset.X, targetSize.Height + offset.Y), PopupPrimaryAxis.Horizontal),
             new CustomPopupPlacement(new Point(offset.X, -popupSize.Height - offset.Y), PopupPrimaryAxis.Horizontal),
         ];
+
+        autoCloseTimer = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(50) };
+        autoCloseTimer.Tick += AutoCloseTimer_Tick;
     }
 
     private MainViewModel ViewModel => viewModel ?? throw new InvalidOperationException("The window hasn't been attached to a view model.");
@@ -86,7 +94,51 @@ internal partial class MainWindow : Window
     protected override void OnActivated(EventArgs e)
     {
         base.OnActivated(e);
+        autoCloseTimer.Stop();
         viewModel?.OnActivated();
+    }
+
+    protected override void OnDeactivated(EventArgs e)
+    {
+        base.OnDeactivated(e);
+        if (ShouldAutoClose)
+        {
+            lastInputHeldAt = Environment.TickCount64;
+            autoCloseTimer.Start();
+        }
+    }
+
+    /// <summary>
+    /// Closes the window once another app is active, like the Windows Calendar flyout, so every open starts on today
+    /// with fresh data. Stays open until a calendar is connected, since setting one up means visiting a browser.
+    /// </summary>
+    private bool ShouldAutoClose => settings is { KeepOpen: false } && viewModel is ({ IsPublishedCalendar: true } or { IsSampleMode: true });
+
+    private void AutoCloseTimer_Tick(object? sender, EventArgs e)
+    {
+        // A dialog may send you to a browser (for a calendar link, say); closing the dialog activates this window again.
+        if (IsActive || !ShouldAutoClose || settingsWindow is not null || aboutWindow is not null)
+        {
+            autoCloseTimer.Stop();
+            return;
+        }
+
+        // Clicking the taskbar button deactivates the window on mouse down; wait to see whether the click minimizes it
+        // or brings it back. Likewise, Alt+Tab may land back on this window.
+        if (NativeMethods.IsMouseButtonOrAltDown())
+        {
+            lastInputHeldAt = Environment.TickCount64;
+            return;
+        }
+
+        if (Environment.TickCount64 - lastInputHeldAt < AutoCloseSettleMilliseconds || NativeMethods.IsForegroundWindowInCurrentProcess())
+        {
+            return;
+        }
+
+        autoCloseTimer.Stop();
+        Log.Info("Closing because another app is active");
+        Close();
     }
 
     protected override void OnStateChanged(EventArgs e)
@@ -119,6 +171,7 @@ internal partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         base.OnClosed(e);
+        autoCloseTimer.Stop();
         viewModel?.Dispose();
     }
 
@@ -301,6 +354,21 @@ internal partial class MainWindow : Window
         MoreMenu.PlacementTarget = MoreButton;
         MoreMenu.Placement = PlacementMode.Bottom;
         MoreMenu.IsOpen = true;
+    }
+
+    private void MoreMenu_Opened(object sender, RoutedEventArgs e) =>
+        AutoCloseMenuItem.IsChecked = settings is { KeepOpen: false };
+
+    private void AutoCloseMenu_Click(object sender, RoutedEventArgs e)
+    {
+        if (settings is null)
+        {
+            return;
+        }
+
+        settings.KeepOpen = !AutoCloseMenuItem.IsChecked;
+        settings.Save();
+        Log.Info(settings.KeepOpen ? "Close automatically turned off" : "Close automatically turned on");
     }
 
     private void GoToDateMenu_Click(object sender, RoutedEventArgs e) =>

@@ -14,6 +14,8 @@ schedule is on screen. It's a replacement for the day-at-a-glance view of the Wi
   that scrolls to the current time and marks it with a "now" line.
 - **Instant.** Shows the last copy of the day right away, then refreshes in the background. Works
   offline for days you've looked at recently.
+- **Gets out of the way.** Closes when you switch to another app, so the next open starts on today with
+  fresh data. You can turn this off in the **⋯** menu.
 - **Any day.** Previous and next buttons, a week strip, and a month picker.
 - **Event details.** Click an event for its full title, time, location, free/busy status, and whether
   it's recurring, online, or private.

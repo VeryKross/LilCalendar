@@ -30,6 +30,9 @@ internal sealed class AppSettings
     /// <summary>Turns off the daily update check. Stored as an opt-out so the setting file stays empty by default.</summary>
     public bool DisableUpdateCheck { get; set; }
 
+    /// <summary>Keeps the window open when you switch to another app. By default it closes, like the Windows Calendar flyout.</summary>
+    public bool KeepOpen { get; set; }
+
     public Uri? GetCalendarUrl()
     {
         if (string.IsNullOrEmpty(CalendarUrlProtected))

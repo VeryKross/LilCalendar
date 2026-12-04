@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.Threading.Tasks;
 using System.Windows;
@@ -18,6 +20,7 @@ public partial class App : Application
     private SingleInstance? singleInstance;
     private MainWindow? window;
     private int themeChangePending;
+    private volatile bool closing;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -52,7 +55,7 @@ public partial class App : Application
 
         var (sample, failure) = ParseArguments(args);
 
-        singleInstance = SingleInstance.TryStart(() => Dispatcher.BeginInvoke(() => window?.BringToFront()));
+        singleInstance = SingleInstance.TryStart(OnLaunchedAgain);
         if (singleInstance is null)
         {
             Log.Info("Another instance is running; asked it to come forward");
@@ -87,9 +90,63 @@ public partial class App : Application
         var viewModel = new MainViewModel(factory.Create(sample), factory, updates, TimeProvider.System, Dispatcher);
 
         mainWindow.Attach(viewModel, settings, factory);
+        mainWindow.Closing += OnMainWindowClosing;
         viewModel.Initialize();
         MainWindow = mainWindow;
         mainWindow.Show();
+    }
+
+    /// <summary>Runs on a thread-pool thread when LilCalendar is launched while this instance is running.</summary>
+    private void OnLaunchedAgain()
+    {
+        if (closing)
+        {
+            Relaunch();
+            return;
+        }
+
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (closing)
+            {
+                Relaunch();
+            }
+            else
+            {
+                window?.BringToFront();
+            }
+        });
+    }
+
+    private void OnMainWindowClosing(object? sender, CancelEventArgs e)
+    {
+        if (e.Cancel)
+        {
+            return;
+        }
+
+        // The window closes whenever you switch apps, so the next launch may come while this process is still exiting.
+        // Give up the single-instance slot now so that launch opens a new window instead of signaling this one.
+        closing = true;
+        singleInstance?.Dispose();
+        singleInstance = null;
+    }
+
+    /// <summary>A launch that signaled this instance just as it began closing would otherwise show nothing.</summary>
+    private static void Relaunch()
+    {
+        Log.Info("Launched again while closing; starting a new instance");
+        try
+        {
+            if (Environment.ProcessPath is { } path)
+            {
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = false })?.Dispose();
+            }
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            Log.Error("Couldn't start a new instance", ex);
+        }
     }
 
     /// <summary>Supports <c>--sample</c> and <c>--sample-fail=offline|error|busy|denied</c> for demos and testing.</summary>
