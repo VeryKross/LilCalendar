@@ -1,0 +1,61 @@
+<Window x:Class="LilCalendar.ConnectionSettingsWindow"
+        x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Connection settings"
+        Width="460" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        Foreground="{DynamicResource PrimaryTextBrush}"
+        FontFamily="Segoe UI"
+        FontSize="{DynamicResource BodyFontSize}"
+        UseLayoutRounding="True"
+        FocusManager.FocusedElement="{Binding ElementName=ClientIdBox}">
+
+    <Window.Resources>
+        <Style TargetType="Label">
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="Padding" Value="0,16,0,4" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+            <Setter Property="FontSize" Value="{DynamicResource CaptionFontSize}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Margin="24,20,24,20">
+        <TextBlock Text="Connect to Microsoft 365" FontSize="{DynamicResource TitleFontSize}" FontWeight="SemiBold" />
+        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}">
+            LilCalendar signs in with your work or school account and reads your calendar with the read-only
+            Calendars.ReadBasic permission. It needs an app registration in your organization's Microsoft Entra ID.
+        </TextBlock>
+
+        <Label Content="_Application (client) ID" Target="{Binding ElementName=ClientIdBox}" />
+        <TextBox x:Name="ClientIdBox" AutomationProperties.Name="Application (client) ID"
+                 AutomationProperties.HelpText="A GUID such as 00000000-0000-0000-0000-000000000000" />
+        <TextBlock Style="{StaticResource Hint}" Text="Shown on the Overview page of the app registration. Leave blank to disconnect." />
+
+        <Label Content="_Directory (tenant) ID or domain" Target="{Binding ElementName=TenantBox}" />
+        <TextBox x:Name="TenantBox" AutomationProperties.Name="Directory (tenant) ID or domain" />
+        <TextBlock Style="{StaticResource Hint}"
+                   Text="Required when the app registration is single-tenant (the default). Leave blank to use &quot;organizations&quot;." />
+
+        <TextBlock x:Name="ErrorText" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}"
+                   Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive" />
+
+        <TextBlock Margin="0,16,0,0" TextWrapping="Wrap">
+            <Hyperlink NavigateUri="https://github.com/VeryKross/LilCalendar#connect-to-microsoft-365"
+                       RequestNavigate="Hyperlink_RequestNavigate" Foreground="{DynamicResource AccentForegroundBrush}">
+                How to create the app registration
+            </Hyperlink>
+        </TextBlock>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+            <Button Style="{StaticResource AccentButton}" Content="_Save" IsDefault="True" Click="Save_Click" />
+            <Button Style="{StaticResource OutlineButton}" Content="Cancel" IsCancel="True" Margin="8,0,0,0" />
+        </StackPanel>
+    </StackPanel>
+</Window>

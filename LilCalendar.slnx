@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LilCalendar.Core/LilCalendar.Core.csproj" />
+    <Project Path="src/LilCalendar/LilCalendar.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LilCalendar.Core.Tests/LilCalendar.Core.Tests.csproj" />
+  </Folder>
+</Solution>

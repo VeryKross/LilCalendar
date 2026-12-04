@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Authors>Ken Ross</Authors>
+    <Product>LilCalendar</Product>
+    <Copyright>Copyright (c) 2026 Ken Ross</Copyright>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+</Project>
