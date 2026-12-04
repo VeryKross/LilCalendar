@@ -18,10 +18,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Identity.Client.Broker" Version="4.92.0" />
-  </ItemGroup>
-
-  <ItemGroup>
     <Resource Include="Assets\LilCalendar.ico" />
   </ItemGroup>
 

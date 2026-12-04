@@ -3,7 +3,6 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using LilCalendar.Core;
 using LilCalendar.Core.Caching;
-using LilCalendar.Core.Graph;
 using LilCalendar.Infrastructure;
 using LilCalendar.Services;
 using Microsoft.Win32;
@@ -53,9 +52,6 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? prefetchCts;
     private bool refreshInFlight;
     private bool prefetchInFlight;
-    private bool connecting;
-    private bool signingIn;
-    private ConnectResult? connectResult;
     private CalendarSourceException? lastError;
     private DateTimeOffset? lastSuccess;
     private DateTimeOffset lastPrefetch = DateTimeOffset.MinValue;
@@ -105,8 +101,6 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         NextWeekCommand = new RelayCommand(() => SelectDate(selectedDate.AddDays(7)));
         TodayCommand = new RelayCommand(GoToToday);
         RefreshCommand = new RelayCommand(RequestRefresh);
-        SignInCommand = new RelayCommand(() => _ = SignInAsync());
-        SignOutCommand = new RelayCommand(() => _ = SignOutAsync());
         ToggleSampleCommand = new RelayCommand(() => ReplaceConnection(factory.Create(sample: !IsSampleMode)));
         ToggleAllDayCommand = new RelayCommand(() =>
         {
@@ -152,10 +146,6 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
     public ICommand TodayCommand { get; }
 
     public ICommand RefreshCommand { get; }
-
-    public ICommand SignInCommand { get; }
-
-    public ICommand SignOutCommand { get; }
 
     public ICommand ToggleSampleCommand { get; }
 
@@ -353,15 +343,8 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
 
     public bool IsSampleMode => connection.Kind == ConnectionKind.Sample;
 
-    public bool IsMicrosoft365 => connection.Kind == ConnectionKind.Microsoft365;
+    public bool IsPublishedCalendar => connection.Kind == ConnectionKind.PublishedCalendar;
 
-    public bool IsSignedIn => connection.Kind == ConnectionKind.Microsoft365 && connection.Repository is not null;
-
-    public string AccountMenuText => IsSignedIn
-        ? connection.AccountName is { Length: > 0 } name ? $"Sign out ({name})" : "Sign out"
-        : "Sign in…";
-
-    public ICommand AccountMenuCommand => IsSignedIn ? SignOutCommand : SignInCommand;
 
     private TimeZoneInfo Zone => connection.Repository?.Zone ?? time.LocalTimeZone;
 
@@ -446,16 +429,6 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
 
     public void RequestRefresh()
     {
-        if (connection.Repository is null)
-        {
-            if (!connecting && !signingIn && connection.Kind == ConnectionKind.Microsoft365)
-            {
-                _ = ConnectAndRefreshAsync();
-            }
-
-            return;
-        }
-
         _ = RefreshAsync();
     }
 
@@ -464,11 +437,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         CancelRefresh();
         CancelPrefetch();
         connection = replacement;
-        connectResult = null;
-        connecting = false;
-        signingIn = false;
         OnPropertyChanged(nameof(IsSampleMode));
-        OnPropertyChanged(nameof(IsMicrosoft365));
         Log.Info($"Connection changed to {replacement.Kind}");
         OnConnectionChanged();
         if (started)
@@ -495,42 +464,10 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
 
     private async Task ConnectAndRefreshAsync()
     {
-        var current = connection;
-        if (current.Repository is null)
+        if (connection.Repository is null)
         {
-            if (current.Kind == ConnectionKind.NotConfigured)
-            {
-                UpdateState();
-                return;
-            }
-
-            connecting = true;
             UpdateState();
-            ConnectResult result;
-            try
-            {
-                result = await current.EnsureConnectedAsync(CancellationToken.None);
-            }
-            catch (Exception ex)
-            {
-                Log.Error("Connecting failed", ex);
-                result = new ConnectResult(
-                    ConnectStatus.Failed, new CalendarSourceException(CalendarErrorKind.ServiceError, "Couldn't connect to Microsoft 365.", ex));
-            }
-
-            if (current != connection || disposed)
-            {
-                return;
-            }
-
-            connecting = false;
-            connectResult = result;
-            Log.Info($"Connect result: {result.Status}{(result.Error is null ? string.Empty : " " + result.Error.Kind)}");
-            OnConnectionChanged();
-            if (result.Status != ConnectStatus.Ready)
-            {
-                return;
-            }
+            return;
         }
 
         await RefreshAsync();
@@ -662,82 +599,6 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    private async Task SignInAsync()
-    {
-        if (connection.Kind == ConnectionKind.NotConfigured)
-        {
-            OpenConnectionSettingsRequested?.Invoke();
-            return;
-        }
-
-        if (signingIn)
-        {
-            return;
-        }
-
-        var current = connection;
-        signingIn = true;
-        UpdateState();
-        ConnectResult result;
-        try
-        {
-            result = await current.SignInInteractiveAsync(CancellationToken.None);
-        }
-        catch (Exception ex)
-        {
-            Log.Error("Sign-in failed", ex);
-            result = new ConnectResult(ConnectStatus.Failed, new CalendarSourceException(CalendarErrorKind.ServiceError, "Sign-in didn't work.", ex));
-        }
-
-        if (current != connection || disposed)
-        {
-            return;
-        }
-
-        signingIn = false;
-        Log.Info($"Interactive sign-in: {result.Status}");
-        if (result.Status == ConnectStatus.Ready)
-        {
-            connectResult = result;
-            CancelRefresh();
-            CancelPrefetch();
-            OnConnectionChanged();
-            await RefreshAsync();
-            return;
-        }
-
-        if (result.Status == ConnectStatus.Failed)
-        {
-            if (connection.Repository is null)
-            {
-                connectResult = result;
-            }
-            else
-            {
-                lastError = result.Error;
-            }
-        }
-
-        UpdateState();
-    }
-
-    private async Task SignOutAsync()
-    {
-        CancelRefresh();
-        CancelPrefetch();
-        try
-        {
-            await connection.SignOutAsync();
-        }
-        catch (Exception ex)
-        {
-            Log.Error("Sign-out failed", ex);
-        }
-
-        connectResult = new ConnectResult(ConnectStatus.SignInRequired);
-        OnConnectionChanged();
-    }
-
     private void OnConnectionChanged()
     {
         lastError = null;
@@ -858,60 +719,39 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         {
             newState = ContentState.Connect;
             title = "Connect your calendar";
-            message = "LilCalendar reads your Microsoft 365 calendar through an app registration in your organization. " +
-                "Enter its client ID to get started, or look around with sample data.";
+            message = "LilCalendar shows a calendar you've published from Outlook. " +
+                "Paste its ICS link to get started, or look around with sample data.";
             primary = ("Connection settings…", OpenConnectionSettingsCommand);
             secondary = ("Try sample data", ToggleSampleCommand);
         }
-        else if (repository is null)
+        else if (repository is null || snapshot is not null)
         {
-            if (connecting || signingIn)
-            {
-                title = signingIn ? "Waiting for you to sign in…" : "Connecting to Microsoft 365…";
-            }
-            else
-            {
-                newState = ContentState.Connect;
-                title = "Sign in to see your day";
-                message = connectResult is { Status: ConnectStatus.Failed, Error: { } error }
-                    ? error.Message
-                    : "Sign in with your work or school account to show your Microsoft 365 calendar.";
-                primary = ("Sign in", SignInCommand);
-                secondary = ("Connection settings…", OpenConnectionSettingsCommand);
-            }
+            newState = snapshot is not null ? ContentState.Ready : newState;
         }
-        else if (snapshot is not null)
-        {
-            newState = ContentState.Ready;
-        }
-        else if (!refreshInFlight && !signingIn && started && lastError is { } error)
+        else if (!refreshInFlight && started && lastError is { } error)
         {
             newState = ContentState.Unavailable;
             message = error.Message;
             primary = ("Retry", RefreshCommand);
             switch (error.Kind)
             {
-                case CalendarErrorKind.SignInRequired:
-                    newState = ContentState.Connect;
-                    title = "Sign in again";
-                    primary = ("Sign in", SignInCommand);
-                    secondary = ("Retry", RefreshCommand);
-                    break;
                 case CalendarErrorKind.AccessDenied:
-                    title = "Access denied";
-                    secondary = ("Sign in with another account", SignInCommand);
+                    newState = ContentState.Connect;
+                    title = "Calendar link doesn't work";
+                    primary = ("Connection settings…", OpenConnectionSettingsCommand);
+                    secondary = ("Retry", RefreshCommand);
                     break;
                 case CalendarErrorKind.Offline:
                     title = "You're offline";
                     message = "Connect to the internet to see this day. Days you've viewed recently stay available offline.";
                     break;
                 case CalendarErrorKind.Throttled:
-                    title = "Microsoft 365 is busy";
+                    title = "The calendar server is busy";
                     message = "Try again in a minute.";
                     break;
                 default:
                     title = "Couldn't load this day";
-                    secondary = IsMicrosoft365 ? ("Connection settings…", OpenConnectionSettingsCommand) : (null, null);
+                    secondary = IsPublishedCalendar ? ("Connection settings…", OpenConnectionSettingsCommand) : (null, null);
                     break;
             }
         }
@@ -936,11 +776,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         if (state == ContentState.Ready && snapshot is not null)
         {
             var stamp = Stamp(snapshot.FetchedAt);
-            if (signingIn)
-            {
-                text = $"Signing in… · Updated {stamp}";
-            }
-            else if (IsRefreshing)
+            if (IsRefreshing)
             {
                 text = $"Updated {stamp} · Refreshing…";
             }
@@ -949,9 +785,8 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
                 (text, tone, action) = error.Kind switch
                 {
                     CalendarErrorKind.Offline => ($"Offline · Updated {stamp}", StatusTone.Warning, ("Retry", RefreshCommand)),
-                    CalendarErrorKind.Throttled => ($"Microsoft 365 is busy · Updated {stamp}", StatusTone.Warning, ("Retry", RefreshCommand)),
-                    CalendarErrorKind.SignInRequired => ($"Sign-in required · Updated {stamp}", StatusTone.Error, ("Reconnect", SignInCommand)),
-                    CalendarErrorKind.AccessDenied => ($"Access denied · Updated {stamp}", StatusTone.Error, ("Reconnect", SignInCommand)),
+                    CalendarErrorKind.Throttled => ($"Calendar server busy · Updated {stamp}", StatusTone.Warning, ("Retry", RefreshCommand)),
+                    CalendarErrorKind.AccessDenied => ($"Calendar link doesn't work · Updated {stamp}", StatusTone.Error, ("Fix link", OpenConnectionSettingsCommand)),
                     _ => ($"Couldn't refresh · Updated {stamp}", StatusTone.Warning, ((string?)"Retry", (ICommand?)RefreshCommand)),
                 };
             }
@@ -976,11 +811,8 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
 
     private void RaiseAccountProperties()
     {
-        OnPropertyChanged(nameof(IsSignedIn));
-        OnPropertyChanged(nameof(AccountMenuText));
-        OnPropertyChanged(nameof(AccountMenuCommand));
         OnPropertyChanged(nameof(IsSampleMode));
-        OnPropertyChanged(nameof(IsMicrosoft365));
+        OnPropertyChanged(nameof(IsPublishedCalendar));
     }
 
     private void CancelRefresh()
@@ -1044,7 +876,6 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
 
         Log.Info("System time or time zone changed");
         TimeZoneInfo.ClearCachedData();
-        GraphEventParser.ClearZoneCache();
         connection.Repository?.ForgetMemory();
         var wasTodaySelected = selectedDate == today;
         today = TodayNow();

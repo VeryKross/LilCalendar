@@ -82,8 +82,7 @@ public partial class App : Application
 
         var mainWindow = new MainWindow();
         window = mainWindow;
-        var factory = new ConnectionFactory(
-            settings, store, () => new WindowInteropHelper(mainWindow).Handle, TimeProvider.System, failure);
+        var factory = new ConnectionFactory(settings, store, TimeProvider.System, failure);
         var viewModel = new MainViewModel(factory.Create(sample), factory, TimeProvider.System, Dispatcher);
 
         mainWindow.Attach(viewModel, settings, factory);
@@ -92,7 +91,7 @@ public partial class App : Application
         mainWindow.Show();
     }
 
-    /// <summary>Supports <c>--sample</c> and <c>--sample-fail=offline|error|auth|busy|denied</c> for demos and testing.</summary>
+    /// <summary>Supports <c>--sample</c> and <c>--sample-fail=offline|error|busy|denied</c> for demos and testing.</summary>
     private static (bool Sample, CalendarErrorKind? Failure) ParseArguments(string[] args)
     {
         var sample = false;
@@ -109,7 +108,6 @@ public partial class App : Application
                 failure = arg["--sample-fail=".Length..].ToLowerInvariant() switch
                 {
                     "offline" => CalendarErrorKind.Offline,
-                    "auth" => CalendarErrorKind.SignInRequired,
                     "busy" => CalendarErrorKind.Throttled,
                     "denied" => CalendarErrorKind.AccessDenied,
                     _ => CalendarErrorKind.ServiceError,

@@ -103,8 +103,6 @@
                         <MenuItem Header="Refresh" InputGestureText="F5" Command="{Binding RefreshCommand}" />
                         <MenuItem Header="Go to date…" InputGestureText="Ctrl+G" Click="GoToDateMenu_Click" />
                         <Separator />
-                        <MenuItem Header="{Binding AccountMenuText}" Command="{Binding AccountMenuCommand}"
-                                  Visibility="{Binding IsMicrosoft365, Converter={StaticResource Visible}}" />
                         <MenuItem Header="Connection settings…" Command="{Binding OpenConnectionSettingsCommand}" />
                         <MenuItem Header="Show sample data" IsChecked="{Binding IsSampleMode, Mode=OneWay}"
                                   Command="{Binding ToggleSampleCommand}" />

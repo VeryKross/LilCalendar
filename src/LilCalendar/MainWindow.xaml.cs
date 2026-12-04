@@ -446,7 +446,7 @@ internal partial class MainWindow : Window
             return;
         }
 
-        settingsWindow = new ConnectionSettingsWindow(settings) { Owner = this };
+        settingsWindow = new ConnectionSettingsWindow(settings, factory.Store) { Owner = this };
         try
         {
             if (settingsWindow.ShowDialog() == true)

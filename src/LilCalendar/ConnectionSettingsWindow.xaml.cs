@@ -1,22 +1,25 @@
 using System.Diagnostics;
-using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Navigation;
+using LilCalendar.Core.Caching;
+using LilCalendar.Core.Ics;
 using LilCalendar.Infrastructure;
+using LilCalendar.Services;
 
 namespace LilCalendar;
 
 internal partial class ConnectionSettingsWindow : Window
 {
     private readonly AppSettings settings;
+    private readonly SnapshotStore store;
 
-    public ConnectionSettingsWindow(AppSettings settings)
+    public ConnectionSettingsWindow(AppSettings settings, SnapshotStore store)
     {
         this.settings = settings;
+        this.store = store;
         InitializeComponent();
-        ClientIdBox.Text = settings.ClientId ?? string.Empty;
-        TenantBox.Text = settings.TenantId ?? string.Empty;
+        UrlBox.Text = settings.GetCalendarUrl()?.AbsoluteUri ?? string.Empty;
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -25,46 +28,27 @@ internal partial class ConnectionSettingsWindow : Window
         NativeMethods.SetDarkTitleBar(new WindowInteropHelper(this).Handle, ThemeManager.IsDark);
     }
 
-    /// <summary>Accepts a tenant GUID, a domain name, or one of the well-known authorities.</summary>
-    internal static bool IsValidTenant(string tenant) =>
-        tenant.Length == 0
-        || Guid.TryParse(tenant, out _)
-        || tenant is "organizations" or "common" or "consumers"
-        || DomainPattern().IsMatch(tenant);
-
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        var clientId = ClientIdBox.Text.Trim();
-        var tenant = TenantBox.Text.Trim();
-
-        if (clientId.Length > 0 && !Guid.TryParse(clientId, out _))
+        var text = UrlBox.Text.Trim();
+        Uri? url = null;
+        if (text.Length > 0 && !IcsFeed.TryNormalizeUrl(text, out url))
         {
-            ShowError("The application (client) ID should be a GUID, such as 00000000-0000-0000-0000-000000000000.");
-            ClientIdBox.Focus();
-            ClientIdBox.SelectAll();
+            ShowError("That doesn't look like a calendar link. Paste the ICS link that Outlook shows after you publish your calendar; it starts with https:// or webcal://.");
+            UrlBox.Focus();
+            UrlBox.SelectAll();
             return;
         }
 
-        if (!IsValidTenant(tenant))
+        var previous = settings.GetCalendarUrl();
+        if (previous is not null && previous != url)
         {
-            ShowError("The tenant should be a directory (tenant) ID, a domain such as contoso.com, or \"organizations\".");
-            TenantBox.Focus();
-            TenantBox.SelectAll();
-            return;
+            store.Clear(PublishedCalendarConnection.CacheKeyFor(previous));
         }
 
-        var normalizedClientId = clientId.Length == 0 ? null : Guid.Parse(clientId).ToString();
-        var normalizedTenant = tenant.Length == 0 ? null : tenant;
-        if (!string.Equals(normalizedClientId, settings.ClientId, StringComparison.OrdinalIgnoreCase)
-            || !string.Equals(normalizedTenant, settings.TenantId, StringComparison.OrdinalIgnoreCase))
-        {
-            settings.HomeAccountId = null;
-            settings.SignedOut = false;
-        }
-
-        settings.ClientId = normalizedClientId;
-        settings.TenantId = normalizedTenant;
+        settings.SetCalendarUrl(url);
         settings.Save();
+        Log.Info(url is null ? "Calendar link removed" : "Calendar link saved");
         DialogResult = true;
     }
 
@@ -87,7 +71,4 @@ internal partial class ConnectionSettingsWindow : Window
 
         e.Handled = true;
     }
-
-    [GeneratedRegex(@"^(?=.{1,253}$)([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$")]
-    private static partial Regex DomainPattern();
 }

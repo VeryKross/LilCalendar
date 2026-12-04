@@ -12,7 +12,6 @@ public interface ICalendarSource
 public enum CalendarErrorKind
 {
     Offline,
-    SignInRequired,
     AccessDenied,
     Throttled,
     ServiceError,

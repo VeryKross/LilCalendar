@@ -1,4 +1,6 @@
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -7,29 +9,42 @@ namespace LilCalendar.Infrastructure;
 /// <summary>Per-user settings stored in <c>%LOCALAPPDATA%\LilCalendar\settings.json</c>.</summary>
 internal sealed class AppSettings
 {
-    public const string DefaultTenant = "organizations";
-
-    /// <summary>The application (client) ID of the user's own Microsoft Entra app registration.</summary>
-    public string? ClientId { get; set; }
-
-    /// <summary>A tenant ID or domain. Single-tenant registrations need the tenant, not <c>organizations</c>.</summary>
-    public string? TenantId { get; set; }
+    /// <summary>
+    /// The published calendar (ICS) link, encrypted for the current Windows user. Anyone with the link can
+    /// read the calendar, so it is never stored or logged in plain text.
+    /// </summary>
+    public string? CalendarUrlProtected { get; set; }
 
     public double? Width { get; set; }
 
     public double? Height { get; set; }
 
-    /// <summary>MSAL's home account identifier for the connected account.</summary>
-    public string? HomeAccountId { get; set; }
-
-    /// <summary>True after an explicit sign-out, so that the next launch doesn't silently reconnect.</summary>
-    public bool SignedOut { get; set; }
-
     [JsonIgnore]
-    public string EffectiveTenant => string.IsNullOrWhiteSpace(TenantId) ? DefaultTenant : TenantId.Trim();
+    public bool IsConfigured => GetCalendarUrl() is not null;
 
-    [JsonIgnore]
-    public bool IsConfigured => Guid.TryParse(ClientId, out _);
+    public Uri? GetCalendarUrl()
+    {
+        if (string.IsNullOrEmpty(CalendarUrlProtected))
+        {
+            return null;
+        }
+
+        try
+        {
+            var text = Encoding.UTF8.GetString(DataProtection.Unprotect(Convert.FromBase64String(CalendarUrlProtected)));
+            return Uri.TryCreate(text, UriKind.Absolute, out var url) ? url : null;
+        }
+        catch (Exception ex) when (ex is FormatException or CryptographicException)
+        {
+            Log.Warn($"The saved calendar link couldn't be read ({ex.GetType().Name}).");
+            return null;
+        }
+    }
+
+    public void SetCalendarUrl(Uri? url) =>
+        CalendarUrlProtected = url is null
+            ? null
+            : Convert.ToBase64String(DataProtection.Protect(Encoding.UTF8.GetBytes(url.AbsoluteUri)));
 
     public static AppSettings Load()
     {

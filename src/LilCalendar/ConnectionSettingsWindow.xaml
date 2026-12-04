@@ -3,14 +3,14 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Connection settings"
-        Width="460" SizeToContent="Height" ResizeMode="NoResize"
+        Width="480" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{DynamicResource WindowBackgroundBrush}"
         Foreground="{DynamicResource PrimaryTextBrush}"
         FontFamily="Segoe UI"
         FontSize="{DynamicResource BodyFontSize}"
         UseLayoutRounding="True"
-        FocusManager.FocusedElement="{Binding ElementName=ClientIdBox}">
+        FocusManager.FocusedElement="{Binding ElementName=UrlBox}">
 
     <Window.Resources>
         <Style TargetType="Label">
@@ -27,29 +27,25 @@
     </Window.Resources>
 
     <StackPanel Margin="24,20,24,20">
-        <TextBlock Text="Connect to Microsoft 365" FontSize="{DynamicResource TitleFontSize}" FontWeight="SemiBold" />
+        <TextBlock Text="Connect your calendar" FontSize="{DynamicResource TitleFontSize}" FontWeight="SemiBold" />
         <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextBrush}">
-            LilCalendar signs in with your work or school account and reads your calendar with the read-only
-            Calendars.ReadBasic permission. It needs an app registration in your organization's Microsoft Entra ID.
+            LilCalendar reads a calendar you've published from Outlook. No sign-in or admin approval is needed.
+            In Outlook on the web, open Settings &gt; Calendar &gt; Shared calendars, publish your calendar, and copy the ICS link.
         </TextBlock>
 
-        <Label Content="_Application (client) ID" Target="{Binding ElementName=ClientIdBox}" />
-        <TextBox x:Name="ClientIdBox" AutomationProperties.Name="Application (client) ID"
-                 AutomationProperties.HelpText="A GUID such as 00000000-0000-0000-0000-000000000000" />
-        <TextBlock Style="{StaticResource Hint}" Text="Shown on the Overview page of the app registration. Leave blank to disconnect." />
-
-        <Label Content="_Directory (tenant) ID or domain" Target="{Binding ElementName=TenantBox}" />
-        <TextBox x:Name="TenantBox" AutomationProperties.Name="Directory (tenant) ID or domain" />
+        <Label Content="_Published calendar link (ICS)" Target="{Binding ElementName=UrlBox}" />
+        <TextBox x:Name="UrlBox" AutomationProperties.Name="Published calendar link (ICS)"
+                 AutomationProperties.HelpText="A link that starts with https:// or webcal:// and usually ends in .ics" />
         <TextBlock Style="{StaticResource Hint}"
-                   Text="Required when the app registration is single-tenant (the default). Leave blank to use &quot;organizations&quot;." />
+                   Text="Anyone with this link can see your calendar, so keep it private. LilCalendar stores it encrypted for your Windows account. Leave blank to disconnect." />
 
         <TextBlock x:Name="ErrorText" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}"
                    Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive" />
 
         <TextBlock Margin="0,16,0,0" TextWrapping="Wrap">
-            <Hyperlink NavigateUri="https://github.com/VeryKross/LilCalendar#connect-to-microsoft-365"
+            <Hyperlink NavigateUri="https://github.com/VeryKross/LilCalendar#connect-your-calendar"
                        RequestNavigate="Hyperlink_RequestNavigate" Foreground="{DynamicResource AccentForegroundBrush}">
-                How to create the app registration
+                How to publish your calendar
             </Hyperlink>
         </TextBlock>
 

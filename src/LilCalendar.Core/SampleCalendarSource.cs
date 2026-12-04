@@ -17,11 +17,10 @@ public sealed class SampleCalendarSource(TimeProvider timeProvider, TimeSpan del
         {
             throw new CalendarSourceException(kind, kind switch
             {
-                CalendarErrorKind.Offline => "Couldn't reach Microsoft 365.",
-                CalendarErrorKind.SignInRequired => "Sign-in is required.",
-                CalendarErrorKind.AccessDenied => "Access to the calendar was denied.",
-                CalendarErrorKind.Throttled => "Microsoft 365 is busy. Try again shortly.",
-                _ => "Microsoft 365 returned an error (500).",
+                CalendarErrorKind.Offline => "Couldn't reach your calendar.",
+                CalendarErrorKind.AccessDenied => "The calendar link no longer works. It may have been unpublished or reset.",
+                CalendarErrorKind.Throttled => "The calendar server is busy. Try again shortly.",
+                _ => "The calendar server returned an error (500).",
             });
         }
 
