@@ -43,8 +43,7 @@
                    Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive" />
 
         <TextBlock Margin="0,16,0,0" TextWrapping="Wrap">
-            <Hyperlink NavigateUri="https://github.com/VeryKross/LilCalendar#connect-your-calendar"
-                       RequestNavigate="Hyperlink_RequestNavigate" Foreground="{DynamicResource AccentForegroundBrush}">
+            <Hyperlink x:Name="HelpLink" RequestNavigate="Hyperlink_RequestNavigate" Foreground="{DynamicResource AccentForegroundBrush}">
                 How to publish your calendar
             </Hyperlink>
         </TextBlock>

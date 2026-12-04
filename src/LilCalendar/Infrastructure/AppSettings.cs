@@ -19,6 +19,17 @@ internal sealed class AppSettings
 
     public double? Height { get; set; }
 
+    /// <summary>When LilCalendar last asked GitHub for the latest release.</summary>
+    public DateTimeOffset? UpdateCheckedAt { get; set; }
+
+    /// <summary>The latest release found by that check (for example 1.0.12), or null if none was published.</summary>
+    public string? LatestVersion { get; set; }
+
+    public string? LatestReleaseUrl { get; set; }
+
+    /// <summary>Turns off the daily update check. Stored as an opt-out so the setting file stays empty by default.</summary>
+    public bool DisableUpdateCheck { get; set; }
+
     public Uri? GetCalendarUrl()
     {
         if (string.IsNullOrEmpty(CalendarUrlProtected))

@@ -48,7 +48,7 @@ public partial class App : Application
 
     private void Start(string[] args)
     {
-        Log.Info($"LilCalendar {typeof(App).Assembly.GetName().Version} starting");
+        Log.Info($"LilCalendar {AppInfo.InformationalVersion} starting");
 
         var (sample, failure) = ParseArguments(args);
 
@@ -83,7 +83,8 @@ public partial class App : Application
         var mainWindow = new MainWindow();
         window = mainWindow;
         var factory = new ConnectionFactory(settings, store, TimeProvider.System, failure);
-        var viewModel = new MainViewModel(factory.Create(sample), factory, TimeProvider.System, Dispatcher);
+        var updates = new UpdateViewModel(settings, TimeProvider.System, Dispatcher);
+        var viewModel = new MainViewModel(factory.Create(sample), factory, updates, TimeProvider.System, Dispatcher);
 
         mainWindow.Attach(viewModel, settings, factory);
         viewModel.Initialize();

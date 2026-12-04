@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Navigation;
@@ -19,6 +18,7 @@ internal partial class ConnectionSettingsWindow : Window
         this.settings = settings;
         this.store = store;
         InitializeComponent();
+        HelpLink.NavigateUri = AppInfo.ConnectHelp;
         UrlBox.Text = settings.GetCalendarUrl()?.AbsoluteUri ?? string.Empty;
     }
 
@@ -60,15 +60,7 @@ internal partial class ConnectionSettingsWindow : Window
 
     private void Hyperlink_RequestNavigate(object sender, RequestNavigateEventArgs e)
     {
-        try
-        {
-            Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
-        }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
-        {
-            Log.Warn($"Couldn't open the browser ({ex.GetType().Name}).");
-        }
-
+        Browser.Open(e.Uri);
         e.Handled = true;
     }
 }

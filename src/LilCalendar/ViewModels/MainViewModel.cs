@@ -86,10 +86,11 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
     private ICommand? statusActionCommand;
     private bool isRefreshing;
 
-    public MainViewModel(ICalendarConnection connection, ConnectionFactory factory, TimeProvider time, Dispatcher dispatcher)
+    public MainViewModel(ICalendarConnection connection, ConnectionFactory factory, UpdateViewModel updates, TimeProvider time, Dispatcher dispatcher)
     {
         this.connection = connection;
         this.factory = factory;
+        Updates = updates;
         this.time = time;
         this.dispatcher = dispatcher;
         schedule = DaySchedule.Build(DateOnly.FromDateTime(DateTime.Today), time.LocalTimeZone, []);
@@ -134,6 +135,8 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
     public DateOnly SelectedDate => selectedDate;
 
     public MonthPickerViewModel MonthPicker { get; }
+
+    public UpdateViewModel Updates { get; }
 
     public ICommand PreviousDayCommand { get; }
 
@@ -377,6 +380,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
         UpdateState();
         _ = ConnectAndRefreshAsync();
+        Updates.Start();
     }
 
     public void OnActivated()
@@ -460,6 +464,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         CancelRefresh();
         CancelPrefetch();
+        Updates.Dispose();
     }
 
     private async Task ConnectAndRefreshAsync()

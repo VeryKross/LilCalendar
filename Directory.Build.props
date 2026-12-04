@@ -6,6 +6,32 @@
     <Authors>Ken Ross</Authors>
     <Product>LilCalendar</Product>
     <Copyright>Copyright (c) 2026 Ken Ross</Copyright>
-    <Version>0.1.0</Version>
+
+    <!--
+      Versions are <LilCalendarVersionPrefix>.<build>, where <build> is the number of commits in the checked-out
+      history. Every commit gets a higher number, and local and CI builds of the same commit get the same version.
+      Raise the prefix for a bigger release. Pass -p:LilCalendarBuildNumber=<n> to override; without git it's 0.
+    -->
+    <LilCalendarVersionPrefix>1.0</LilCalendarVersionPrefix>
+
+    <!-- The GitHub repository (owner/name) the in-app update check looks at for new releases. -->
+    <LilCalendarRepository>VeryKross/LilCalendar</LilCalendarRepository>
   </PropertyGroup>
+
+  <Target Name="SetLilCalendarVersion" BeforeTargets="GetAssemblyVersion">
+    <Exec Command="git rev-list --count HEAD" Condition="'$(LilCalendarBuildNumber)' == ''"
+          WorkingDirectory="$(MSBuildThisFileDirectory)" ConsoleToMSBuild="true" IgnoreExitCode="true"
+          IgnoreStandardErrorWarningFormat="true" EchoOff="true"
+          StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_LilCalendarCommitCount" />
+      <Output TaskParameter="ExitCode" PropertyName="_LilCalendarGitExitCode" />
+    </Exec>
+
+    <PropertyGroup>
+      <_LilCalendarCommitCount>$(_LilCalendarCommitCount.Trim())</_LilCalendarCommitCount>
+      <LilCalendarBuildNumber Condition="'$(LilCalendarBuildNumber)' == '' and '$(_LilCalendarGitExitCode)' == '0' and $([System.Text.RegularExpressions.Regex]::IsMatch('$(_LilCalendarCommitCount)', '^\d+$'))">$(_LilCalendarCommitCount)</LilCalendarBuildNumber>
+      <LilCalendarBuildNumber Condition="'$(LilCalendarBuildNumber)' == ''">0</LilCalendarBuildNumber>
+      <Version>$(LilCalendarVersionPrefix).$(LilCalendarBuildNumber)</Version>
+    </PropertyGroup>
+  </Target>
 </Project>

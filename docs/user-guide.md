@@ -11,15 +11,67 @@ This guide covers installing LilCalendar, connecting it to your Outlook calendar
 
 ## Install
 
-LilCalendar is installed from source. A PowerShell script builds it and installs it for your Windows
-account. You don't need administrator rights.
+There are two ways to install LilCalendar. Both install it for your Windows account only, and neither
+needs administrator rights.
 
-### 1. Check the requirements
+- [Download a release](#download-a-release) (recommended). Nothing else to install.
+- [Build from source](#build-from-source). Needs the .NET 10 SDK.
 
-- Windows 10 or Windows 11, on an x64 or Arm64 PC.
-- The [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Installing the SDK may need
-  administrator rights. If it does and you can't get them, ask your IT department, or build on another PC
-  and copy the result (see [Install without the SDK](#install-without-the-sdk)).
+Then [pin it to the taskbar](#pin-it-to-the-taskbar).
+
+### Download a release
+
+You need Windows 10 or Windows 11, on an x64 or Arm64 PC. The download includes everything LilCalendar
+needs, including .NET.
+
+1. Find out which kind of processor your PC has. Open **Settings** > **System** > **About** and look at
+   **System type**. "x64-based processor" means you need the **win-x64** download, and "ARM-based
+   processor" means **win-arm64**.
+2. Go to the [latest release](https://github.com/VeryKross/LilCalendar/releases/latest) and, under
+   **Assets**, download `LilCalendar-<version>-win-x64.zip` or `LilCalendar-<version>-win-arm64.zip`.
+3. Right-click the downloaded zip, choose **Extract All**, and select **Extract**.
+4. In the extracted folder, right-click an empty area and choose **Open in Terminal**. (On Windows 10,
+   hold Shift, right-click, and choose **Open PowerShell window here**.)
+5. Run:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\Install.ps1 -Launch
+   ```
+
+   `-ExecutionPolicy Bypass` lets this one script run even though it came from the internet. It doesn't
+   change any Windows settings.
+
+The script:
+
+1. Copies LilCalendar to `%LOCALAPPDATA%\Programs\LilCalendar` (about 150 MB).
+2. Clears the "downloaded from the internet" mark from the copied files, so Windows doesn't warn you when
+   LilCalendar starts.
+3. Adds **LilCalendar** to the Start menu.
+4. Starts it (because of `-Launch`).
+
+Afterward, you can delete the zip and the extracted folder.
+
+| Option | What it does |
+|---|---|
+| `-Launch` | Starts LilCalendar after installing. |
+| `-Destination <folder>` | Installs somewhere other than `%LOCALAPPDATA%\Programs\LilCalendar`. |
+| `-NoShortcut` | Skips the Start menu shortcut. |
+
+#### If Windows warns you
+
+LilCalendar isn't code-signed, so Windows doesn't know who made it.
+
+- If **Windows protected your PC** (Microsoft Defender SmartScreen) appears when LilCalendar starts,
+  select **More info** > **Run anyway**. This shouldn't happen when you install with `Install.ps1`.
+- If **Smart App Control** is on (Windows 11, under **Windows Security** > **App & browser control**), it
+  may block LilCalendar. Smart App Control doesn't allow exceptions for individual apps.
+- Work and school PCs may only allow approved apps. If LilCalendar is blocked, ask your IT department.
+
+### Build from source
+
+You need Windows 10 or Windows 11, on an x64 or Arm64 PC, and the
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Installing the SDK may need administrator
+rights. If it does and you can't get them, [download a release](#download-a-release) instead.
 
 To check whether the SDK is already installed, open PowerShell and run:
 
@@ -29,7 +81,7 @@ dotnet --list-sdks
 
 Any version that starts with `10.` or later works.
 
-### 2. Get the code
+#### 1. Get the code
 
 Either clone the repository:
 
@@ -46,7 +98,7 @@ first:
 Get-ChildItem -Recurse | Unblock-File
 ```
 
-### 3. Run the installer
+#### 2. Run the installer
 
 ```powershell
 .\scripts\Install.ps1 -Launch
@@ -78,23 +130,11 @@ add `-FrameworkDependent` or `-SelfContained`.
 | `-SelfContained` | Bundles the .NET runtime (larger, no runtime needed). |
 | `-NoShortcut` | Skips the Start menu shortcut. |
 
-### 4. Pin it to the taskbar
+### Pin it to the taskbar
 
 Open **Start**, find **LilCalendar**, right-click it, and choose **Pin to taskbar**. (Windows doesn't let
 apps pin themselves.) If you're replacing the old Windows Calendar app, unpin that one and drag
 LilCalendar into its place.
-
-### Install without the SDK
-
-On a PC that has the .NET 10 SDK, build a self-contained copy for the target PC's processor:
-
-```powershell
-.\scripts\Install.ps1 -SelfContained -Runtime win-x64 -Destination C:\Temp\LilCalendar -NoShortcut
-```
-
-Copy the `C:\Temp\LilCalendar` folder to the other PC, for example to
-`%LOCALAPPDATA%\Programs\LilCalendar`, run `LilCalendar.exe`, and pin it from the taskbar while it's
-running (right-click its taskbar button > **Pin to taskbar**).
 
 ## Connect your calendar
 
@@ -216,31 +256,73 @@ You can also start the app with sample data from PowerShell:
 
 ## Update or uninstall
 
-To update, get the latest code (`git pull`, or download the ZIP again) and run the installer again:
+### Check your version
+
+Select **⋯**. Your version number appears next to **About LilCalendar…**. Choose that item to open the
+About window, which also tells you whether a newer version is out.
+
+Versions are numbered `1.0.<n>`, and `<n>` goes up with every change, so a higher number is newer. A copy
+built from source without git, such as from **Code** > **Download ZIP**, is numbered `1.0.0`.
+
+### Find out about updates
+
+Once a day, LilCalendar asks GitHub whether a newer release is out. It checks in the background, a little
+after it starts, so it never slows down opening. When a newer version is available:
+
+- A small dot appears on the **⋯** button.
+- The **⋯** menu shows **Download update**, with the new version number.
+- The About window says "Version *x* is available." and shows a **Download version *x*** button.
+
+**Download update** opens the release page in your browser. Then follow [Update](#update). LilCalendar
+never downloads or installs anything by itself.
+
+To check right away, open **⋯** > **About LilCalendar…** and select **Check now**. To stop the daily
+check, clear **Check for updates automatically** in the same window; **Check now** still works.
+LilCalendar doesn't offer prereleases.
+
+### Update
+
+- **If you downloaded a release:** download the new zip and install it the same way as before (see
+  [Download a release](#download-a-release)).
+- **If you built from source:** get the latest code (`git pull`, or download the ZIP again) and run
+  `.\scripts\Install.ps1`.
+
+The installer closes a running copy of LilCalendar, replaces the program files, and keeps your settings,
+cached days, and taskbar pin.
+
+### Uninstall
+
+If you downloaded a release, the installer is also in the install folder. Run this in PowerShell:
 
 ```powershell
-.\scripts\Install.ps1
+# Keeps your settings and cached days
+powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Programs\LilCalendar\Install.ps1" -Uninstall
+
+# Also removes settings, the saved link, and cached days
+powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Programs\LilCalendar\Install.ps1" -Uninstall -RemoveData
 ```
 
-It closes a running copy of LilCalendar, replaces the program files, and keeps your settings and the taskbar
-pin.
-
-To uninstall:
+If you built from source, run this in the folder with the code instead:
 
 ```powershell
 .\scripts\Install.ps1 -Uninstall              # Keeps your settings and cached days
 .\scripts\Install.ps1 -Uninstall -RemoveData  # Also removes settings, the saved link, and cached days
 ```
 
-If you pinned LilCalendar, unpin it from the taskbar afterward. If you published your calendar only for
-LilCalendar, you can also unpublish it in Outlook (**Settings** > **Calendar** > **Shared calendars**).
+LilCalendar isn't listed in **Settings** > **Apps**, so uninstall it with the script. If you pinned it,
+unpin it from the taskbar afterward. If you published your calendar only for LilCalendar, you can also
+unpublish it in Outlook (**Settings** > **Calendar** > **Shared calendars**).
 
 ## Privacy and data
 
-- LilCalendar connects only to the address in your calendar link. There's no telemetry and no other
+- LilCalendar connects to the address in your calendar link and, once a day, to GitHub
+  (`api.github.com`) to check for a newer version. The update check sends only LilCalendar's version
+  number, nothing about you or your calendar. Like any website, GitHub sees your IP address. You can turn
+  the check off; see [Find out about updates](#find-out-about-updates). There's no telemetry and no other
   network traffic.
 - Your link is stored in `%LOCALAPPDATA%\LilCalendar\settings.json`, encrypted with Windows Data
   Protection so that only your Windows account on this PC can read it. It's never written to the log.
+  The same file records your window size and when LilCalendar last checked for updates.
 - To open instantly and work offline, LilCalendar keeps a copy of nearby days (about a week back and two
   weeks ahead) in `%LOCALAPPDATA%\LilCalendar\cache`, also encrypted with Windows Data Protection.
 - Changing or removing the link deletes the cached copy of the old calendar.
@@ -260,8 +342,12 @@ folder before starting LilCalendar.
 | "You're offline" | LilCalendar shows the cached copy when it has one. Days you haven't viewed recently need a connection. |
 | An event is missing or out of date | Outlook can take a while to update the published calendar. Press F5 later. |
 | Events show only as "Busy", without titles | The calendar was published with **Can view when I'm busy**. Publish with **Can view titles and locations** instead. |
-| The installer says scripts are disabled | Use `powershell -ExecutionPolicy Bypass -File .\scripts\Install.ps1`. |
-| The installer can't find `dotnet` | Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then open a new PowerShell window. |
+| The installer says scripts are disabled | Run it as `powershell -ExecutionPolicy Bypass -File .\Install.ps1` (from source, `.\scripts\Install.ps1`). |
+| "This download is for ARM64 PCs" | Download the **win-x64** zip instead. |
+| "LilCalendar is already installed in …" | You ran the installer in the install folder. To update, run `Install.ps1` from the folder where you extracted a newer download. |
+| "Windows protected your PC", or LilCalendar is blocked | See [If Windows warns you](#if-windows-warns-you). |
+| "Couldn't check for updates" in the About window | LilCalendar couldn't reach GitHub. It tries again later, or select **Check now**. Some networks block `api.github.com`. |
+| The installer can't find `dotnet` | You're building from source. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and open a new PowerShell window, or [download a release](#download-a-release) instead. |
 
 For more detail, look in `%LOCALAPPDATA%\LilCalendar\lilcalendar.log`. If you report a problem, the log
 is safe to share; it doesn't contain event details or your link.

@@ -1,0 +1,108 @@
+# Builds and tests every push and pull request. To publish a release, open Actions > Build > Run workflow
+# on main; the release is named after the version of that commit (1.0.<number of commits>).
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: Mark the release as a prerelease (the in-app update check ignores prereleases)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # The version number counts commits, so it needs the full history.
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: dotnet build LilCalendar.slnx --configuration Release -warnaserror
+
+      - name: Test
+        run: dotnet test LilCalendar.slnx --configuration Release --no-build
+
+  release:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Package
+        id: package
+        shell: pwsh
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          $version = ./scripts/Package.ps1 -Repository $env:REPOSITORY | Select-Object -Last 1
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.package.outputs.version }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          $tag = "v$env:VERSION"
+          gh release view $tag --json tagName *> $null
+          if ($LASTEXITCODE -eq 0) {
+            throw "Release $tag already exists. Each commit gets its own version, so push a new commit and run this again."
+          }
+
+          $previous = git describe --tags --abbrev=0 --match 'v*' 2> $null
+          $range = if ($LASTEXITCODE -eq 0 -and $previous) { "$previous..HEAD" } else { 'HEAD' }
+          $changes = git log --no-merges --pretty='format:- %s' $range
+          $userGuide = "https://github.com/$env:GH_REPO/blob/main/docs/user-guide.md"
+
+          $notes = @(
+            '## Install'
+            ''
+            "1. Download **LilCalendar-$env:VERSION-win-x64.zip** for most PCs, or **LilCalendar-$env:VERSION-win-arm64.zip** for PCs with an Arm processor, such as Snapdragon. To check, open Settings > System > About and look at *System type*."
+            '2. Right-click the zip, choose **Extract All**, and open the extracted folder.'
+            '3. Right-click an empty spot in the folder, choose **Open in Terminal**, and run:'
+            ''
+            '   ```powershell'
+            '   powershell -ExecutionPolicy Bypass -File .\Install.ps1 -Launch'
+            '   ```'
+            ''
+            'Already have LilCalendar? Do the same to update it; your settings are kept.'
+            "LilCalendar isn't code-signed, so Windows may warn you about it. The [user guide]($userGuide) explains what to do."
+            ''
+            '## Changes'
+            ''
+          ) + $changes
+          $notesFile = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          $notes | Set-Content -Path $notesFile -Encoding utf8
+
+          $arguments = @($tag) + (Get-ChildItem artifacts/release/*.zip).FullName +
+            @('--title', "LilCalendar $env:VERSION", '--notes-file', $notesFile, '--target', $env:GITHUB_SHA)
+          if ($env:PRERELEASE -eq 'true') { $arguments += '--prerelease' }
+          gh release create @arguments
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed with exit code $LASTEXITCODE." }

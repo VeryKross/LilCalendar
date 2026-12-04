@@ -21,4 +21,8 @@
     <Resource Include="Assets\LilCalendar.ico" />
   </ItemGroup>
 
+  <ItemGroup>
+    <AssemblyMetadata Include="LilCalendarRepository" Value="$(LilCalendarRepository)" />
+  </ItemGroup>
+
 </Project>

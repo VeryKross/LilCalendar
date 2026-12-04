@@ -59,7 +59,7 @@ internal sealed class PublishedCalendarConnection(Uri url, SnapshotStore store, 
         {
             Timeout = TimeSpan.FromSeconds(30),
         };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd($"LilCalendar/{typeof(PublishedCalendarConnection).Assembly.GetName().Version}");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd(AppInfo.UserAgent);
         return client;
     }
 }

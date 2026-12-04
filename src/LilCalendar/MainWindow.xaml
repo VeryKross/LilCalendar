@@ -96,8 +96,15 @@
 
         <!-- Header: date heading (opens the month picker), Today, previous/next day, and the More menu. -->
         <DockPanel Grid.Row="0" Margin="6,6,6,0" LastChildFill="False">
-            <Button x:Name="MoreButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE712;"
-                    Click="MoreButton_Click" ToolTip="More options" AutomationProperties.Name="More options">
+            <Button x:Name="MoreButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}"
+                    Click="MoreButton_Click" ToolTip="{Binding Updates.MoreOptionsToolTip}" AutomationProperties.Name="More options">
+                <Grid>
+                    <TextBlock Text="&#xE712;" />
+                    <!-- A small accent dot when a newer version has been released. -->
+                    <Ellipse Width="6" Height="6" Margin="0,-3,-6,0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                             Fill="{DynamicResource AccentBrush}" IsHitTestVisible="False"
+                             Visibility="{Binding Updates.IsUpdateAvailable, Converter={StaticResource Visible}}" />
+                </Grid>
                 <Button.ContextMenu>
                     <ContextMenu x:Name="MoreMenu">
                         <MenuItem Header="Refresh" InputGestureText="F5" Command="{Binding RefreshCommand}" />
@@ -106,6 +113,11 @@
                         <MenuItem Header="Connection settings…" Command="{Binding OpenConnectionSettingsCommand}" />
                         <MenuItem Header="Show sample data" IsChecked="{Binding IsSampleMode, Mode=OneWay}"
                                   Command="{Binding ToggleSampleCommand}" />
+                        <Separator />
+                        <MenuItem Header="Download update" InputGestureText="{Binding Updates.LatestVersion}"
+                                  Foreground="{DynamicResource AccentForegroundBrush}" Command="{Binding Updates.OpenReleaseCommand}"
+                                  Visibility="{Binding Updates.IsUpdateAvailable, Converter={StaticResource Visible}}" />
+                        <MenuItem Header="About LilCalendar…" InputGestureText="{Binding Updates.CurrentVersion}" Click="AboutMenu_Click" />
                     </ContextMenu>
                 </Button.ContextMenu>
             </Button>

@@ -24,6 +24,7 @@ internal partial class MainWindow : Window
     private double? pendingScrollMinute;
     private Button? detailsSource;
     private ConnectionSettingsWindow? settingsWindow;
+    private AboutWindow? aboutWindow;
 
     public MainWindow()
     {
@@ -304,6 +305,33 @@ internal partial class MainWindow : Window
 
     private void GoToDateMenu_Click(object sender, RoutedEventArgs e) =>
         Dispatcher.BeginInvoke(DispatcherPriority.Input, OpenPicker);
+
+    private void AboutMenu_Click(object sender, RoutedEventArgs e) =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, ShowAbout);
+
+    private void ShowAbout()
+    {
+        if (viewModel is null)
+        {
+            return;
+        }
+
+        if (aboutWindow is not null)
+        {
+            aboutWindow.Activate();
+            return;
+        }
+
+        aboutWindow = new AboutWindow(viewModel.Updates) { Owner = this };
+        try
+        {
+            aboutWindow.ShowDialog();
+        }
+        finally
+        {
+            aboutWindow = null;
+        }
+    }
 
     private void OpenPicker()
     {
